@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Study OS — study notebook</title>
+  <rect width="512" height="512" fill="#4b63ff"/>
+  <path fill="#fff" d="M149 110h210a19 19 0 0 1 19 19v254a19 19 0 0 1-19 19H149a22 22 0 0 1-22-22V132a22 22 0 0 1 22-22Z"/>
+  <path d="M169 112v287" stroke="#d8deff" stroke-width="10"/>
+  <path d="M210 189h112m-112 33h70" fill="none" stroke="#a2afff" stroke-width="11" stroke-linecap="round"/>
+  <path d="m217 306 32 32 72-84" fill="none" stroke="#4b63ff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

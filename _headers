@@ -1,0 +1,22 @@
+/sw.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/index.html
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/app.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/styles.css
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/checkins.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/repairs.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/words.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/math-input.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/word-assessment.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/school-schedule.js
+  Cache-Control: no-cache, max-age=0, must-revalidate

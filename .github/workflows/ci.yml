@@ -1,0 +1,25 @@
+name: Study OS checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install disposable database tools
+        run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-client-16
+      - name: Unit and database tests
+        env:
+          PG_TEST_BIN_DIR: /usr/lib/postgresql/16/bin
+        run: |
+          node --test tests/*.test.cjs
+          PATH="$PG_TEST_BIN_DIR:$PATH" sh tests/fresh-install.sh
+      - name: Build static site
+        run: sh build.sh

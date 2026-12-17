@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#4b63ff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Study OS">
+  <title>Study OS v3 Alpha 1.9.1</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="toast"></div>
+
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand-copy">
+        <h1>Study OS <span class="ver">v3 Alpha 1.9.1</span></h1>
+        <div class="muted brand-subtitle">手机记录 · 平板复习 · 云端同步 · ChatGPT 辅导</div>
+        </div>
+      </div>
+      <button id="installBtn" class="ghost small hidden">安装</button>
+    </header>
+
+    <section id="authGate" class="page active">
+      <div class="card">
+        <h2>登录Study OS</h2>
+        <p class="muted">在同一个 Supabase 项目中，手机、iPad 或其他设备只需要登录同一个账号即可同步。</p>
+
+        <div id="cloudSetup" class="hidden">
+          <h3>首次连接</h3><p>在你自己的新 Supabase 项目中按 README.zh-CN.md 初始化数据库，再填写项目地址与公开密钥。同一部署可通过 config.js 统一配置。</p>
+          <label for="setupUrl">项目地址</label><input id="setupUrl" type="url" placeholder="https://your-project.supabase.co">
+          <label for="setupKey">Publishable key</label><input id="setupKey" autocomplete="off" placeholder="sb_publishable_…">
+          <button id="cloudSave">保存到此设备</button><p id="setupMessage" role="status"></p></div>
+        <button id="changeCloud" class="ghost hidden">更换项目</button>
+        <div id="authBox">
+          <div class="tabs">
+            <button class="tab active" data-auth="login">登录</button>
+            <button class="tab" data-auth="signup">注册</button>
+          </div>
+          <label>邮箱</label>
+          <input id="email" type="email" placeholder="你的邮箱">
+          <label>密码</label>
+          <input id="password" type="password" placeholder="至少 6 位">
+          <button id="authSubmit">登录</button>
+          <div id="authMsg" class="hint"></div>
+        </div>
+      </div>
+    </section>
+
+    <main id="mainApp" class="hidden">
+      <section id="home" class="page active">
+        <div id="syncDiagnostic" class="card hidden">
+          <div class="row space">
+            <h2>同步诊断</h2>
+            <button class="ghost small" onclick="document.getElementById('syncDiagnostic').classList.add('hidden')">关闭</button>
+          </div>
+          <div id="syncDiagnosticContent" class="hint"></div>
+        </div>
+
+        <div class="hero">
+          <div class="row space">
+            <div>
+              <div class="big">今天先完成下一步</div>
+              <div class="muted" id="userEmail"></div>
+            </div>
+            <button id="signOut" class="ghost small">退出</button>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><b id="todayMinutes">0</b><span>今日分钟</span></div>
+            <div class="kpi"><b id="dueWords">0</b><span>到期单词</span></div>
+            <div class="kpi"><b id="dueMistakes">0</b><span>到期错题</span></div>
+          </div>
+        </div>
+
+        <section class="card checkin-card" aria-labelledby="checkinHeading">
+          <div class="row space checkin-heading">
+            <div>
+              <h2 id="checkinHeading">今日学习打卡</h2>
+              <p class="hint">自动汇总今天的学习，补一句总结就好。</p>
+            </div>
+            <div class="checkin-counts" aria-label="打卡记录">
+              <span id="checkinStreak">连续打卡 0 天</span>
+              <span id="checkinMonthCount">本月打卡 0 天</span>
+            </div>
+          </div>
+          <div id="checkinMetrics" class="checkin-groups" aria-label="今日学习统计">
+            <section class="checkin-group" aria-labelledby="checkinTimeHeading"><h3 id="checkinTimeHeading">学习时间</h3><div id="checkinTimeStats" class="checkin-metrics"></div></section>
+            <section class="checkin-group" aria-labelledby="checkinWordsHeading"><h3 id="checkinWordsHeading">单词</h3><div id="checkinWordStats" class="checkin-metrics"></div></section>
+            <section class="checkin-group" aria-labelledby="checkinMistakesHeading"><h3 id="checkinMistakesHeading">错题</h3><div id="checkinMistakeStats" class="checkin-metrics"></div></section>
+            <section class="checkin-group" aria-labelledby="checkinVariantsHeading"><h3 id="checkinVariantsHeading">变式训练</h3><div id="checkinVariantStats" class="checkin-metrics"></div></section>
+          </div>
+          <section class="checkin-group" aria-labelledby="checkinAssessmentHeading"><h3 id="checkinAssessmentHeading">今日已考词分类</h3><div id="checkinAssessmentStats" class="checkin-metrics"></div></section>
+          <section class="checkin-group checkin-schedule" aria-labelledby="checkinScheduleHeading">
+            <div class="row space"><h3 id="checkinScheduleHeading">今日课表</h3><button class="ghost small" data-go="scheduleSettings">设置课表</button></div>
+            <div id="todaySchoolSchedule"></div><p id="schoolTimeReminder" class="hint"></p>
+          </section>
+          <section class="checkin-group checkin-summary-group" aria-labelledby="checkinSummaryHeading">
+            <h3 id="checkinSummaryHeading">总结与状态</h3>
+            <label for="checkinSummary">今日总结</label>
+            <textarea id="checkinSummary" class="checkin-summary" rows="3" placeholder="例如：完成高数极限一章，复习四级单词 50 个。"></textarea>
+            <label for="checkinMood">今日状态 <span class="muted">（可选）</span></label>
+            <select id="checkinMood">
+              <option value="none">未选择</option>
+              <option value="great">状态很好</option>
+              <option value="okay">一般</option>
+              <option value="tired">有点累</option>
+              <option value="slacking">摸鱼</option>
+            </select>
+          </section>
+          <div class="row checkin-actions"><button id="saveCheckin">完成今日打卡</button></div>
+          <p id="checkinMessage" class="checkin-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="card checkin-calendar-card" aria-labelledby="checkinCalendarHeading">
+          <div class="row space checkin-heading">
+            <h2 id="checkinCalendarHeading">打卡日历</h2>
+            <button id="checkinToday" class="ghost small">回到今天</button>
+          </div>
+          <div class="checkin-month-nav">
+            <button id="checkinPreviousMonth" class="ghost" aria-label="上个月">←</button>
+            <strong id="checkinMonthLabel" aria-live="polite"></strong>
+            <button id="checkinNextMonth" class="ghost" aria-label="下个月">→</button>
+          </div>
+          <div class="checkin-calendar-weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          <div id="checkinCalendar" class="checkin-calendar" role="group" aria-label="选择打卡日期"></div>
+          <div class="checkin-calendar-legend" aria-label="日历图例"><span><i class="checkin-key checkin-key--checked" aria-hidden="true"></i>已打卡</span><span><i class="checkin-key checkin-key--today" aria-hidden="true"></i>今天</span><span><i class="checkin-key" aria-hidden="true"></i>未打卡</span></div>
+        </section>
+
+        <section class="card checkin-history-card" aria-labelledby="checkinSelectedDate">
+          <h2 id="checkinSelectedDate">当天学习</h2>
+          <div id="checkinDayMetrics" class="checkin-groups" aria-label="所选日期学习统计">
+            <section class="checkin-group" aria-labelledby="checkinHistoryTimeHeading"><h3 id="checkinHistoryTimeHeading">学习时间</h3><div id="checkinHistoryTimeStats" class="checkin-metrics"></div></section>
+            <section class="checkin-group" aria-labelledby="checkinHistoryWordsHeading"><h3 id="checkinHistoryWordsHeading">单词</h3><div id="checkinHistoryWordStats" class="checkin-metrics"></div></section>
+            <section class="checkin-group" aria-labelledby="checkinHistoryMistakesHeading"><h3 id="checkinHistoryMistakesHeading">错题</h3><div id="checkinHistoryMistakeStats" class="checkin-metrics"></div></section>
+            <section class="checkin-group" aria-labelledby="checkinHistoryVariantsHeading"><h3 id="checkinHistoryVariantsHeading">变式训练</h3><div id="checkinHistoryVariantStats" class="checkin-metrics"></div></section>
+          </div>
+          <section class="checkin-group" aria-labelledby="checkinHistoryAssessmentHeading"><h3 id="checkinHistoryAssessmentHeading">当天已考词当前分类</h3><div id="checkinHistoryAssessmentStats" class="checkin-metrics"></div></section>
+          <section class="checkin-group" aria-labelledby="checkinHistoryScheduleHeading"><h3 id="checkinHistoryScheduleHeading">当天课表</h3><div id="checkinHistorySchoolSchedule"></div></section>
+          <section class="checkin-group checkin-summary-group" aria-labelledby="checkinHistorySummaryHeading">
+            <h3 id="checkinHistorySummaryHeading">总结与状态</h3>
+            <label for="checkinHistorySummary">当天总结</label>
+            <textarea id="checkinHistorySummary" class="checkin-summary" rows="3" placeholder="查看或修改这一天的学习总结。"></textarea>
+            <label for="checkinHistoryMood">当天状态 <span class="muted">（可选）</span></label>
+            <select id="checkinHistoryMood">
+              <option value="none">未选择</option>
+              <option value="great">状态很好</option>
+              <option value="okay">一般</option>
+              <option value="tired">有点累</option>
+              <option value="slacking">摸鱼</option>
+            </select>
+          </section>
+          <div class="row checkin-actions"><button id="saveHistoryCheckin" class="secondary">保存当天总结</button></div>
+          <p id="checkinHistoryStatus" class="checkin-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <div class="card quick-capture-card">
+          <button class="primary bigbtn" id="quickMistake">拍错题</button>
+          <div class="hint center">拍题 → 标签 → 保存云端 → 交给 ChatGPT</div>
+        </div>
+
+        <div class="card timer-card">
+          <div class="row space"><h2>学习计时</h2><span class="pill">25 分钟</span></div>
+          <label>科目</label>
+          <select id="timerSubject">
+            <option>高数</option><option>化工原理</option><option>英语</option>
+            <option>线性代数</option><option>政治</option><option>其他</option>
+          </select>
+          <label>本次任务</label>
+          <input id="timerTask" placeholder="例如：极限基础题 5 道">
+          <div id="timerDisplay" class="timer">25:00</div>
+          <div class="row center">
+            <button id="timerStart">开始</button>
+            <button id="timerPause" class="secondary">暂停</button>
+            <button id="timerReset" class="ghost">重置</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row space"><h2>今日学习</h2><button class="ghost small" data-go="stats">统计</button></div>
+          <div id="todaySubjects"></div>
+        </div>
+      </section>
+
+      <section id="words" class="page">
+        <div class="page-heading">
+          <div class="page-eyebrow">VOCAB</div>
+          <h2>单词</h2>
+          <p>先完成今日新词，再按掌握状态安排复习。</p>
+        </div>
+        <section class="card word-assessment-card" aria-labelledby="wordAssessmentHeading">
+          <div class="row space"><h2 id="wordAssessmentHeading">今日新词</h2><span class="pill">5 / 10 个一组</span></div>
+          <div id="wordAssessmentStatus" class="word-assessment-status" role="status" aria-live="polite"></div>
+          <div class="word-test-settings">
+            <div><label for="wordTestGroupSize">每组单词</label><select id="wordTestGroupSize"><option value="5">5 个</option><option value="10">10 个</option></select></div>
+            <div><label for="wordTestType">测验方式</label><select id="wordTestType"><option value="en_to_zh">英译中</option><option value="zh_to_en">中译英</option><option value="choice">选择题</option></select></div>
+          </div>
+          <button id="wordStartNew" class="primary bigbtn">开始 / 继续今日新词</button>
+          <div id="wordTestPanel" class="word-test-panel"></div>
+          <p id="wordAssessmentMessage" class="word-library-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="card word-categories-card" aria-labelledby="wordCategoryHeading">
+          <h2 id="wordCategoryHeading">掌握状态</h2>
+          <div id="wordCategoryTabs" class="word-category-tabs" role="group" aria-label="按掌握状态查看单词"></div>
+          <dl class="word-category-definitions">
+            <div><dt>不会</dt><dd>暂时想不起</dd></div>
+            <div><dt>模糊</dt><dd>需要提示或容易混淆</dd></div>
+            <div><dt>会了</dt><dd>能独立答对，继续巩固</dd></div>
+            <div><dt>已掌握</dt><dd>能稳定回忆，可手动调整</dd></div>
+          </dl>
+          <p class="hint">测验会更新分类，也可以在每个单词旁手动调整。</p>
+        </section>
+
+        <section class="card word-old-assessment-card" aria-labelledby="wordOldAssessmentHeading">
+          <div class="row space"><h2 id="wordOldAssessmentHeading">今日旧词测验</h2><a class="ghost inline-action" href="#wordLibraryHeading">选择旧词</a></div>
+          <p class="hint">在单词库勾选旧词并加入今天的队列，再开始测验。</p>
+          <button id="wordStartOld" class="secondary bigbtn">开始 / 继续今日旧词</button>
+        </section>
+
+        <div class="card word-entry-card">
+          <div class="row space"><h2>单词录入</h2><span class="pill">拍照 + ChatGPT</span></div>
+          <input id="wordPhoto" type="file" accept="image/*" capture="environment" class="hidden">
+          <button id="takeWordPhoto" class="primary bigbtn">拍一页单词书</button>
+          <img id="wordPhotoPreview" class="preview hidden">
+          <button id="shareWordGPT" class="secondary hidden">交给 ChatGPT 识别</button>
+          <div class="hint">让 ChatGPT 严格输出：<code>word ||| 中文释义</code></div>
+          <label for="bulkWords">把 ChatGPT 结果粘贴回来</label>
+          <textarea id="bulkWords" placeholder="stale ||| 不新鲜的；陈旧的
+fashion ||| 时尚；流行款式"></textarea>
+          <button id="parseWords" class="secondary">解析预览</button>
+          <div id="wordParsePreview"></div><div id="wordInsertError" class="hint"></div>
+        </div>
+
+        <details class="card word-review-card word-legacy-review">
+          <summary><span>间隔复习</span><span id="wordDuePill" class="pill">0 个</span></summary>
+          <p class="hint">继续使用原有复习安排，点击展开待复习单词。</p>
+          <div id="wordReview"></div>
+        </details>
+
+        <div class="card word-library-card">
+          <div class="row space"><h2 id="wordLibraryHeading">单词库</h2><span id="wordCount" class="muted"></span></div>
+          <div class="word-library-filters">
+            <div class="word-search-field"><label for="wordSearch">搜索单词或释义</label><input id="wordSearch" type="search" placeholder="输入单词或中文释义" autocomplete="off"></div>
+            <div><label for="wordFilter">掌握状态</label><select id="wordFilter"><option value="unknown" selected>不会</option><option value="fuzzy">模糊</option><option value="known">会了</option><option value="mastered">已掌握</option><option value="all">全部单词</option><option value="due">到期间隔复习</option><option value="new">尚未测验</option></select></div>
+            <div><label for="wordSort">排序</label><select id="wordSort"><option value="newest">最新录入</option><option value="alpha">字母顺序</option><option value="due">复习日期</option></select></div>
+          </div>
+          <p class="hint">先按分类查看；每个单词的掌握状态都可以手动调整。</p>
+          <p id="wordLibraryStatus" class="word-library-status" role="status" aria-live="polite"></p>
+          <div class="word-selection-bar" aria-label="批量管理单词">
+            <strong id="wordSelectedCount">已选择 0 个单词</strong>
+            <div class="word-queue-tools"><label for="wordQueueCategory">加入今日旧词的范围</label><select id="wordQueueCategory"><option value="selected">当前勾选的单词</option><option value="unknown">不会类</option><option value="fuzzy">模糊类</option><option value="known">会了类</option><option value="mastered">已掌握类</option></select><button id="wordBatchQueue" class="secondary">加入今日旧词测验</button></div>
+            <div class="row word-selection-tools"><button id="wordSelectPage" class="ghost">选择本页</button><button id="wordClearSelection" class="ghost">清除选择</button><button id="wordBatchReset" class="secondary">重置所选进度</button><button id="wordBatchDelete" class="danger">删除所选</button></div>
+          </div>
+          <div id="wordList"></div>
+          <div class="word-pagination" aria-label="单词库分页"><button id="wordPreviousPage" class="ghost">上一页</button><span id="wordPageLabel" aria-live="polite">第 1 页</span><button id="wordNextPage" class="ghost">下一页</button></div>
+          <p id="wordManageMessage" class="word-library-status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="mistakes" class="page">
+        <div class="card">
+          <div class="row space"><div><h2>错题库</h2><div id="mistakeCloudCount" class="muted">云端读取：0 道</div></div><button id="newMistake" class="small">+ 拍错题</button></div>
+          <div id="mistakeList"></div>
+        </div>
+
+        <div class="card">
+          <div class="row space"><h2>今日复习</h2><span id="mistakeDuePill" class="pill">0 道</span></div>
+          <div id="mistakeReview"></div>
+        </div>
+      </section>
+
+      <section id="stats" class="page">
+        <div class="card schedule-entry-card"><div class="row space"><div><h2>学校课表</h2><p class="hint">设置上课时间，学习时长提醒会参考今天的课程。</p></div><button class="ghost" data-go="scheduleSettings">设置课表</button></div></div>
+        <div class="card">
+          <h2>云端统计</h2>
+          <div id="statsArea"></div>
+        </div>
+        <div class="card">
+          <h2>云端状态</h2>
+          <div class="muted">当前连接的 Supabase 项目</div>
+          <code id="cloudUrlLabel">—</code>
+          <div class="row topgap">
+            <button id="reloadCloud" class="secondary">重新同步</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="scheduleSettings" class="page">
+        <div class="page-heading"><div class="row space"><div><div class="page-eyebrow">SCHEDULE</div><h2>学校课表</h2></div><button class="ghost" data-go="home">← 返回首页</button></div><p>记录每周固定课程，为当天的学习时间安排提供参考。</p></div>
+        <section class="card school-schedule-card" aria-labelledby="schoolScheduleHeading">
+          <h2 id="schoolScheduleHeading">每周课程</h2>
+          <p class="hint">每一天可添加多节课，开始和结束时间使用本地时间。</p>
+          <p id="schoolScheduleStatus" class="word-library-status" role="status" aria-live="polite"></p>
+          <div class="school-schedule-copy">
+            <fieldset><legend>把周一课程复制到</legend><div class="school-copy-days"><label><input type="checkbox" data-school-copy-day="2" checked>周二</label><label><input type="checkbox" data-school-copy-day="3" checked>周三</label><label><input type="checkbox" data-school-copy-day="4" checked>周四</label><label><input type="checkbox" data-school-copy-day="5" checked>周五</label></div></fieldset>
+            <button id="schoolScheduleCopyMonday" class="ghost">复制周一课程</button>
+          </div>
+          <div id="schoolScheduleDays"></div>
+          <div class="row school-schedule-actions"><button id="schoolScheduleSave">保存课表</button></div>
+          <p id="schoolScheduleMessage" class="word-library-status" role="status" aria-live="polite"></p>
+          <div id="schoolScheduleCloudPreview" class="school-schedule-cloud-preview" role="region" aria-label="云端课表预览" hidden></div>
+          <button id="schoolScheduleUseCloud" class="ghost" hidden>采用云端课表（放弃当前草稿）</button>
+        </section>
+      </section>
+
+      <section id="mistakeDetail" class="page">
+        <div class="detail-shell">
+          <div class="card detail-overview">
+            <div class="row space detail-heading">
+              <h2>错题详情</h2>
+              <button class="ghost" data-go="mistakes">← 返回错题本</button>
+            </div>
+            <div class="detail-meta">
+              <div class="detail-meta-field">
+                <span id="detailSubjectLabel" class="detail-meta-label">科目</span>
+                <span id="detailSubject" class="detail-chip" aria-labelledby="detailSubjectLabel"></span>
+              </div>
+              <div class="detail-meta-field">
+                <span id="detailStatusLabel" class="detail-meta-label">状态</span>
+                <span id="detailStatus" class="detail-chip detail-status" aria-labelledby="detailStatusLabel"></span>
+              </div>
+            </div>
+            <div id="imageWrap" class="image-wrap topgap" aria-describedby="errorMarkerHint">
+              <img id="detailImage" class="detail-image" alt="错题原图">
+              <div id="errorMarker" class="error-marker hidden" aria-label="已标记的错误位置">!</div>
+            </div>
+            <p id="errorMarkerHint" class="hint center">需要标记错误位置时，点图片上的错误位置。</p>
+            <p id="detailTextNotice" class="detail-notice hidden" role="status"></p>
+          </div>
+
+          <section class="card detail-section detail-section--knowledge" aria-labelledby="detailTagsHeading">
+            <h3 id="detailTagsHeading" class="detail-section-title">知识点</h3>
+            <div id="detailTags" class="tags detail-tags"></div>
+            <p id="detailTagNotice" class="detail-notice hidden" role="status"></p>
+            <div class="row repair-launch-row"><button id="repairLegacyData" class="secondary hidden">修复旧数据</button></div>
+            <p id="repairAvailability" class="detail-notice hidden" role="status"></p>
+            <details id="detailTagLegacy" class="detail-legacy-tags hidden">
+              <summary>查看异常标签原文</summary>
+              <div id="detailTagLegacyContent" class="detail-legacy-content"></div>
+            </details>
+          </section>
+
+          <section class="card detail-section detail-section--wrong" aria-labelledby="wrongMethodHeading">
+            <h3 id="wrongMethodHeading" class="detail-section-title"><label for="wrongMethod">错误方式</label></h3>
+            <p id="wrongMethodHint" class="hint detail-editor-hint">原文编辑 · 支持 $…$ 和 $$…$$ 公式</p>
+            <textarea id="wrongMethod" aria-describedby="wrongMethodHint" placeholder="例如：我在这里直接把 $e^x-e^{-x}$ 提了负号……"></textarea>
+            <div class="math-preview-wrap"><div id="wrongMethodPreviewLabel" class="preview-title">公式预览</div><div id="wrongMethodPreview" class="math-preview" role="region" aria-labelledby="wrongMethodPreviewLabel"></div></div>
+          </section>
+
+          <section class="card detail-section detail-section--correct" aria-labelledby="correctMethodHeading">
+            <h3 id="correctMethodHeading" class="detail-section-title"><label for="correctMethod">正确方式</label></h3>
+            <p id="correctMethodHint" class="hint detail-editor-hint">原文编辑 · 支持 $…$ 和 $$…$$ 公式</p>
+            <textarea id="correctMethod" aria-describedby="correctMethodHint" placeholder="例如：先统一结构，再处理 $e^x$ 与 $e^{-x}$……"></textarea>
+            <div class="math-preview-wrap"><div id="correctMethodPreviewLabel" class="preview-title">公式预览</div><div id="correctMethodPreview" class="math-preview" role="region" aria-labelledby="correctMethodPreviewLabel"></div></div>
+          </section>
+
+          <section class="card detail-section detail-section--location" aria-labelledby="errorNoteHeading">
+            <h3 id="errorNoteHeading" class="detail-section-title"><label for="errorNote">错误位置说明</label></h3>
+            <p id="errorNoteHint" class="hint detail-editor-hint">记录出错的步骤，可在原图上标记位置。</p>
+            <textarea id="errorNote" aria-describedby="errorNoteHint" placeholder="例如：第二行 $e^{-x}$ 前的符号处理错误……"></textarea>
+            <div class="math-preview-wrap"><div id="errorNotePreviewLabel" class="preview-title">公式预览</div><div id="errorNotePreview" class="math-preview" role="region" aria-labelledby="errorNotePreviewLabel"></div></div>
+          </section>
+
+          <div class="row detail-actions">
+            <button id="saveDetail">保存分析</button>
+            <button id="detailGPT" class="secondary">交给 ChatGPT 深入分析</button>
+          </div>
+
+          <section class="card detail-section detail-section--ai" aria-labelledby="aiBackfillHeading">
+            <h3 id="aiBackfillHeading" class="detail-section-title"><label for="aiBackfillText">ChatGPT 分析回填</label></h3>
+            <p id="aiBackfillHint" class="hint">把 ChatGPT 按固定格式输出的分析粘贴到下面。一键回填后，可在各模块的“排版预览”中查看公式。</p>
+            <textarea id="aiBackfillText" aria-describedby="aiBackfillHint" placeholder="知识点 ||| 极限；等价无穷小
+错误方式 ||| 我在第二步错误提取了负号
+正确方式 ||| 应先统一指数结构，再处理符号
+错误位置说明 ||| 第二行符号变形错误"></textarea>
+            <div class="row detail-actions">
+              <button id="applyAIBackfill">解析并回填</button>
+              <button id="copyBackfillPrompt" class="secondary">复制回填格式提示</button>
+            </div>
+          </section>
+
+          <section class="card detail-section" aria-labelledby="variantHeading">
+            <div class="row space">
+              <h3 id="variantHeading" class="detail-section-title">变式题训练</h3>
+              <button id="newVariant">+ 新建变式</button>
+            </div>
+            <p class="hint">做对：只记训练记录；做错/明显依赖提示：可一键转入错题本，并关联原错题。</p>
+            <div id="variantList" class="topgap"></div>
+          </section>
+
+          <section class="card detail-section" aria-labelledby="detailReviewHeading">
+            <h3 id="detailReviewHeading" class="detail-section-title">复习记录</h3>
+            <div id="detailReviewInfo"></div>
+          </section>
+
+          <details id="detailRawData" class="card detail-raw-data">
+            <summary>高级 / 原始数据</summary>
+            <p class="hint">查看当前记录与旧数据修复存档。</p>
+            <pre id="detailOriginalData" class="detail-raw-content" aria-label="当前错题原始数据"></pre>
+            <button id="loadRepairArchives" class="ghost">查看修复前原文</button>
+            <div id="repairArchives" class="repair-archives" role="region" aria-label="旧数据修复存档"></div>
+          </details>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav id="bottomNav" class="bottom hidden">
+    <button data-go="home" class="active"><span class="nav-glyph nav-glyph--home" aria-hidden="true"></span><span>首页</span></button>
+    <button data-go="words"><span class="nav-glyph nav-glyph--words" aria-hidden="true"></span><span>单词</span></button>
+    <button data-go="mistakes"><span class="nav-glyph nav-glyph--mistakes" aria-hidden="true"></span><span>错题</span></button>
+    <button data-go="stats"><span class="nav-glyph nav-glyph--stats" aria-hidden="true"></span><span>统计</span></button>
+  </nav>
+
+  <div id="wordEditModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="wordEditHeading" tabindex="-1">
+    <div class="sheet word-edit-sheet">
+      <div class="row space word-dialog-heading"><h2 id="wordEditHeading">编辑单词</h2><button id="wordEditCancel" class="ghost">取消</button></div>
+      <p class="hint">修改单词与释义，保留现有复习进度。</p>
+      <label for="wordEditWord">单词</label><input id="wordEditWord" autocomplete="off" spellcheck="false">
+      <label for="wordEditMeaning">中文释义</label><textarea id="wordEditMeaning" rows="4"></textarea>
+      <p id="wordEditMessage" class="word-library-status" role="status" aria-live="polite"></p>
+      <div class="row word-dialog-actions"><button id="wordEditSave">保存修改</button></div>
+    </div>
+  </div>
+
+  <div id="wordActionModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="wordActionTitle" aria-describedby="wordActionDescription" tabindex="-1">
+    <div class="sheet word-action-sheet">
+      <div class="row space word-dialog-heading"><h2 id="wordActionTitle">确认操作</h2><button id="wordActionCancel" class="ghost">取消</button></div>
+      <p id="wordActionDescription" class="word-action-description"></p>
+      <div id="wordActionPreview" class="word-action-preview" role="region" aria-label="本次操作的单词"></div>
+      <p id="wordActionMessage" class="word-library-status" role="status" aria-live="polite"></p>
+      <div class="row word-dialog-actions"><button id="wordActionConfirm" class="danger">确认操作</button></div>
+    </div>
+  </div>
+
+  <div id="wordHistoryModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="wordHistoryTitle" tabindex="-1">
+    <div class="sheet word-history-sheet">
+      <div class="row space word-dialog-heading"><h2 id="wordHistoryTitle">单词测验记录</h2><button id="wordHistoryClose" class="ghost">关闭</button></div>
+      <div id="wordHistoryBody"></div>
+    </div>
+  </div>
+
+  <div id="mistakeModal" class="modal hidden">
+    <div class="sheet">
+      <div class="row space"><h2>拍错题</h2><button id="closeMistake" class="ghost small">关闭</button></div>
+      <input id="mistakePhoto" type="file" accept="image/*" capture="environment">
+      <img id="mistakePreview" class="preview hidden">
+      <div id="compressInfo" class="hint"></div>
+      <label>科目</label>
+      <select id="mSubject">
+        <option>高数</option><option>化工原理</option><option>英语</option>
+        <option>线性代数</option><option>政治</option><option>其他</option>
+      </select>
+      <label>知识点标签（逗号分隔）</label>
+      <input id="mTags" placeholder="极限, 等价无穷小">
+      <label>你认为的错误原因</label>
+      <select id="mReason">
+        <option>知识点不会</option><option>公式忘记</option><option>符号错误</option>
+        <option>计算错误</option><option>审题错误</option><option>条件遗漏</option>
+        <option>思路正确但步骤出错</option><option>会做但粗心</option><option>其他</option>
+      </select>
+      <label for="mNote">错题步骤 / 备注（可选）</label>
+      <textarea id="mNote"></textarea>
+      <div class="math-preview-wrap"><div id="mNotePreviewLabel" class="preview-title">公式预览</div><div id="mNotePreview" class="math-preview math-input-preview" role="region" aria-labelledby="mNotePreviewLabel"></div></div>
+      <div class="row">
+        <button id="saveMistake">保存到云端</button>
+        <button id="saveAndGPT" class="secondary">保存并交给 ChatGPT</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="repairModal" class="modal hidden">
+    <div class="sheet repair-sheet" role="dialog" aria-modal="true" aria-labelledby="repairTitle" aria-describedby="repairIntro" tabindex="-1">
+      <div class="row space repair-modal-heading">
+        <h2 id="repairTitle">修复旧数据 · 预览</h2>
+        <button id="repairClose" class="ghost">关闭</button>
+      </div>
+      <p id="repairIntro" class="hint">核对提取结果后再确认保存。已有分析由你选择保留、使用旧数据或手动合并；修复前原文会保留在“高级 / 原始数据”。</p>
+      <p id="repairDamageNotice" class="repair-damage-notice hidden" role="alert">原始数据存在损坏字符，请人工确认后再保存</p>
+      <label id="repairDamageConsent" class="repair-damage-consent hidden"><input id="repairDamageAck" type="checkbox">我已人工核对，将保留原始损坏字符，不猜测或替换。</label>
+      <section class="repair-preview-section" aria-labelledby="repairKeptTitle">
+        <h3 id="repairKeptTitle">将保留的知识点</h3>
+        <div id="repairKeptTags" class="tags repair-kept-tags"></div>
+      </section>
+      <section class="repair-preview-section" aria-labelledby="repairRemovedTitle">
+        <h3 id="repairRemovedTitle">将从 tags 删除的原异常标签</h3>
+        <div id="repairRemovedTags" class="repair-removed-tags"></div>
+      </section>
+      <section class="repair-preview-section" aria-labelledby="repairWriteTitle">
+        <h3 id="repairWriteTitle">准备写入的分析</h3>
+        <div id="repairFields"></div>
+      </section>
+      <p id="repairMessage" class="checkin-status" role="status" aria-live="polite"></p>
+      <div class="row repair-modal-actions"><button id="repairConfirm">确认修复并保存</button></div>
+    </div>
+  </div>
+
+
+  <div id="variantModal" class="modal hidden">
+    <div class="sheet">
+      <div class="row space"><h2>新增变式题</h2><button id="closeVariant" class="ghost small">关闭</button></div>
+      <label>难度层级</label>
+      <select id="variantLevel">
+        <option value="1">1 · 基础同结构</option>
+        <option value="2">2 · 关键变化</option>
+        <option value="3">3 · 综合应用</option>
+      </select>
+      <label>变式题题目</label>
+      <textarea id="variantQuestion" placeholder="把 ChatGPT 给你的变式题题目粘贴到这里"></textarea>
+      <label for="variantAnswer">我的作答 / 解题步骤（可选）</label>
+      <textarea id="variantAnswer" placeholder="记录你的答案或思路"></textarea>
+      <div class="math-preview-wrap"><div id="variantAnswerPreviewLabel" class="preview-title">公式预览</div><div id="variantAnswerPreview" class="math-preview math-input-preview" role="region" aria-labelledby="variantAnswerPreviewLabel"></div></div>
+      <button id="saveVariant">保存变式训练</button>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+
+  <script>
+    window.MathJax = {
+      loader: {load: ['ui/safe']},
+      tex: {inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$','$$'], ['\\[','\\]']], processEscapes: true},
+      options: {
+        safeOptions: {allow: {URLs: 'safe', classes: 'none', cssIDs: 'none', styles: 'none'}}
+      },
+      svg: {fontCache: 'global'},
+      startup: {
+        typeset: false,
+        pageReady: () => MathJax.startup.defaultPageReady().then(() => {
+          window.dispatchEvent(new Event('mathjax-ready'));
+        })
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+  <script src="checkins.js"></script>
+  <script src="repairs.js"></script>
+  <script src="word-assessment.js"></script>
+  <script src="words.js"></script>
+  <script src="math-input.js"></script>
+  <script src="school-schedule.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+.env*
+*.local.js
+*.pem
+*.key
+*.log
+*.zip
+dist/
+node_modules/
+.netlify/
+.supabase/
+supabase/.temp/
+test-results/
+playwright-report/
